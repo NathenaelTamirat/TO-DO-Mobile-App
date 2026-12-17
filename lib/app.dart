@@ -27,6 +27,7 @@ class TodoApp extends StatelessWidget {
       themeAnimationCurve: Curves.easeInOut,
       initialRoute: AppRoutes.home,
       onGenerateRoute: AppRoutes.onGenerateRoute,
+      onGenerateInitialRoutes: AppRoutes.onGenerateInitialRoutes,
     );
   }
 }
