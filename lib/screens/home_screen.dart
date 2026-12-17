@@ -13,11 +13,9 @@ class HomeScreen extends StatelessWidget {
 
   static const fabHeroTag = 'primary-fab';
 
-  void _openEditor(BuildContext context, {String? todoId}) {
-    Navigator.of(context).pushNamed(
-      AppRoutes.edit,
-      arguments: EditArgs(todoId: todoId),
-    );
+  void _openDetail(BuildContext context, {String? todoId}) {
+    Navigator.of(context)
+        .pushNamed(todoId == null ? AppRoutes.newTodo : AppRoutes.todo(todoId));
   }
 
   @override
@@ -27,7 +25,7 @@ class HomeScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Tasks'),
+        title: const Text('My Todos'),
         actions: [
           const _QuickThemeToggle(),
           IconButton(
@@ -52,13 +50,17 @@ class HomeScreen extends StatelessWidget {
                 showSelectedIcon: false,
                 segments: [
                   ButtonSegment(
-                      value: TodoFilter.all, label: Text('All ${store.total}')),
+                    value: TodoFilter.all,
+                    label: Text('All ${store.total}'),
+                  ),
                   ButtonSegment(
-                      value: TodoFilter.active,
-                      label: Text('Active ${store.activeCount}')),
+                    value: TodoFilter.active,
+                    label: Text('Active ${store.activeCount}'),
+                  ),
                   ButtonSegment(
-                      value: TodoFilter.done,
-                      label: Text('Done ${store.doneCount}')),
+                    value: TodoFilter.done,
+                    label: Text('Done ${store.doneCount}'),
+                  ),
                 ],
                 selected: {store.filter},
                 onSelectionChanged: (s) => store.setFilter(s.first),
@@ -72,8 +74,10 @@ class HomeScreen extends StatelessWidget {
               duration: const Duration(milliseconds: 300),
               child: visible.isEmpty
                   ? _EmptyState(
-                      key: ValueKey('empty-${store.filter}'),
+                      key: ValueKey('empty-${store.filter}-${store.total}'),
                       filter: store.filter,
+                      hasAnyTodos: store.total > 0,
+                      onAdd: () => _openDetail(context),
                     )
                   : ListView(
                       key: const ValueKey('list'),
@@ -87,7 +91,8 @@ class HomeScreen extends StatelessWidget {
                             padding: const EdgeInsets.only(bottom: 10),
                             child: TodoTile(
                               todo: todo,
-                              onTap: () => _openEditor(context, todoId: todo.id),
+                              onTap: () =>
+                                  _openDetail(context, todoId: todo.id),
                             ),
                           ),
                       ],
@@ -96,11 +101,11 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: fabHeroTag, // flies to the Save button on the edit screen
-        onPressed: () => _openEditor(context),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('New task'),
+      floatingActionButton: FloatingActionButton(
+        heroTag: fabHeroTag, // flies into the Save button on the detail screen
+        tooltip: 'Add todo',
+        onPressed: () => _openDetail(context),
+        child: const Icon(Icons.add_rounded),
       ),
     );
   }
@@ -147,8 +152,8 @@ class _ProgressHeader extends StatelessWidget {
     final message = total == 0
         ? 'Nothing planned yet'
         : done == total
-            ? 'All done — nice work!'
-            : '$done of $total done';
+        ? 'All done — nice work!'
+        : '$done of $total done';
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -190,7 +195,9 @@ class _ProgressHeader extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: value,
                 minHeight: 8,
-                backgroundColor: scheme.onPrimaryContainer.withValues(alpha: 0.12),
+                backgroundColor: scheme.onPrimaryContainer.withValues(
+                  alpha: 0.12,
+                ),
                 color: scheme.primary,
               ),
             ),
@@ -202,17 +209,28 @@ class _ProgressHeader extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({super.key, required this.filter});
+  const _EmptyState({
+    super.key,
+    required this.filter,
+    required this.hasAnyTodos,
+    required this.onAdd,
+  });
   final TodoFilter filter;
+  final bool hasAnyTodos;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final (icon, text) = switch (filter) {
-      TodoFilter.all => (Icons.checklist_rounded, 'No tasks yet.\nTap "New task" to add one.'),
-      TodoFilter.active => (Icons.celebration_outlined, 'Nothing left to do!'),
-      TodoFilter.done => (Icons.hourglass_empty_rounded, 'No finished tasks yet.'),
-    };
+    final (icon, text) = !hasAnyTodos
+        ? (Icons.checklist_rounded, 'Your list is empty.')
+        : switch (filter) {
+            TodoFilter.active => (
+              Icons.celebration_outlined,
+              'Nothing left to do!',
+            ),
+            _ => (Icons.hourglass_empty_rounded, 'No finished todos yet.'),
+          };
     return Center(
       child: Padding(
         padding: const EdgeInsets.only(bottom: 80),
@@ -224,9 +242,18 @@ class _EmptyState extends StatelessWidget {
             Text(
               text,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
+            if (!hasAnyTodos) ...[
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                onPressed: onAdd,
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Add your first todo'),
+              ),
+            ],
           ],
         ),
       ),

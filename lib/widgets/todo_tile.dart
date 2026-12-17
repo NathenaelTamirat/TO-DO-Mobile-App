@@ -5,16 +5,22 @@ import '../models/todo.dart';
 import '../state/todo_store.dart';
 import 'undo_snackbar.dart';
 
-/// One row in the list.
+/// One row in the list: checkbox, title, due date (if set) and a delete icon.
 ///
-/// * Tap the circle to mark done / not done (animated check + strike-through).
-/// * Tap the row to edit.
-/// * Swipe left to delete (with Undo), swipe right to toggle done.
+/// * Tap the checkbox to mark done / not done (strike-through when done).
+/// * Tap the row to open its detail screen.
+/// * Tap the delete icon, or swipe left, to delete (with Undo).
+/// * Swipe right to toggle done.
 class TodoTile extends StatelessWidget {
   const TodoTile({super.key, required this.todo, required this.onTap});
 
   final Todo todo;
   final VoidCallback onTap;
+
+  void _delete(TodoStore store) {
+    final removed = store.remove(todo.id);
+    if (removed != null) showDeletedSnackBar(store, removed);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,10 +49,7 @@ class TodoTile extends StatelessWidget {
           }
           return true;
         },
-        onDismissed: (_) {
-          final removed = store.remove(todo.id);
-          if (removed != null) showDeletedSnackBar(store, removed);
-        },
+        onDismissed: (_) => _delete(store),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 300),
           curve: Curves.easeOut,
@@ -62,17 +65,27 @@ class TodoTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               onTap: onTap,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 10, 16, 10),
+                padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
                 child: Row(
                   children: [
-                    _AnimatedCheck(
-                      done: todo.done,
-                      onTap: () => store.toggle(todo.id),
+                    Checkbox(
+                      value: todo.done,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      semanticLabel: todo.done
+                          ? 'Mark as not done'
+                          : 'Mark as done',
+                      onChanged: (_) => store.toggle(todo.id),
                     ),
                     const SizedBox(width: 4),
                     Expanded(child: _TileText(todo: todo)),
-                    Icon(Icons.chevron_right_rounded,
-                        color: scheme.onSurfaceVariant.withValues(alpha: 0.6)),
+                    IconButton(
+                      tooltip: 'Delete',
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      color: scheme.onSurfaceVariant,
+                      onPressed: () => _delete(store),
+                    ),
                   ],
                 ),
               ),
@@ -101,8 +114,9 @@ class _TileText extends StatelessWidget {
           duration: const Duration(milliseconds: 300),
           style: base.copyWith(
             color: todo.done ? scheme.onSurfaceVariant : scheme.onSurface,
-            decoration:
-                todo.done ? TextDecoration.lineThrough : TextDecoration.none,
+            decoration: todo.done
+                ? TextDecoration.lineThrough
+                : TextDecoration.none,
             decorationColor: scheme.onSurfaceVariant,
             decorationThickness: 2,
           ),
@@ -114,66 +128,45 @@ class _TileText extends StatelessWidget {
             todo.note,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: scheme.onSurfaceVariant),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
+        ],
+        if (todo.dueDate != null) ...[
+          const SizedBox(height: 4),
+          _DueDate(date: todo.dueDate!, done: todo.done),
         ],
       ],
     );
   }
 }
 
-/// Round checkbox that fills with colour and pops the tick in with a
-/// scale + rotation animation.
-class _AnimatedCheck extends StatelessWidget {
-  const _AnimatedCheck({required this.done, required this.onTap});
+/// "Due 18 Dec 2026", shown in the error colour when overdue and not done.
+class _DueDate extends StatelessWidget {
+  const _DueDate({required this.date, required this.done});
+  final DateTime date;
   final bool done;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      checked: done,
-      button: true,
-      label: done ? 'Mark as not done' : 'Mark as done',
-      child: InkResponse(
-        onTap: onTap,
-        radius: 24,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeOutBack,
-            width: 26,
-            height: 26,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: done ? scheme.primary : Colors.transparent,
-              border: Border.all(
-                color: done ? scheme.primary : scheme.outline,
-                width: 2,
-              ),
-            ),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              transitionBuilder: (child, anim) => ScaleTransition(
-                scale: CurvedAnimation(parent: anim, curve: Curves.elasticOut),
-                child: RotationTransition(
-                  turns: Tween(begin: -0.15, end: 0.0).animate(anim),
-                  child: child,
-                ),
-              ),
-              child: done
-                  ? Icon(Icons.check_rounded,
-                      key: const ValueKey('on'),
-                      size: 18,
-                      color: scheme.onPrimary)
-                  : const SizedBox.shrink(key: ValueKey('off')),
-            ),
-          ),
+    final theme = Theme.of(context);
+    final now = DateTime.now();
+    final overdue =
+        !done && date.isBefore(DateTime(now.year, now.month, now.day));
+    final color = overdue
+        ? theme.colorScheme.error
+        : theme.colorScheme.onSurfaceVariant;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.event_outlined, size: 14, color: color),
+        const SizedBox(width: 4),
+        Text(
+          'Due ${MaterialLocalizations.of(context).formatMediumDate(date)}',
+          style: theme.textTheme.labelMedium?.copyWith(color: color),
         ),
-      ),
+      ],
     );
   }
 }
