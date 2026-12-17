@@ -27,10 +27,10 @@ class TodoStore extends ChangeNotifier {
   TodoFilter get filter => _filter;
 
   List<Todo> get visible => switch (_filter) {
-        TodoFilter.all => List.unmodifiable(_todos),
-        TodoFilter.active => _todos.where((t) => !t.done).toList(),
-        TodoFilter.done => _todos.where((t) => t.done).toList(),
-      };
+    TodoFilter.all => List.unmodifiable(_todos),
+    TodoFilter.active => _todos.where((t) => !t.done).toList(),
+    TodoFilter.done => _todos.where((t) => t.done).toList(),
+  };
 
   int get total => _todos.length;
   int get doneCount => _todos.where((t) => t.done).length;
@@ -60,11 +60,12 @@ class TodoStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Todo add(String title, {String note = ''}) {
+  Todo add(String title, {String note = '', DateTime? dueDate}) {
     final todo = Todo(
       id: '${DateTime.now().microsecondsSinceEpoch}-${_idCounter++}',
       title: title.trim(),
       note: note.trim(),
+      dueDate: dueDate,
       createdAt: DateTime.now(),
     );
     _todos.insert(0, todo); // newest first
@@ -72,10 +73,19 @@ class TodoStore extends ChangeNotifier {
     return todo;
   }
 
-  void update(String id, {required String title, String note = ''}) {
+  void update(
+    String id, {
+    required String title,
+    String note = '',
+    DateTime? dueDate,
+  }) {
     final i = _todos.indexWhere((t) => t.id == id);
     if (i == -1) return;
-    _todos[i] = _todos[i].copyWith(title: title.trim(), note: note.trim());
+    _todos[i] = _todos[i].copyWith(
+      title: title.trim(),
+      note: note.trim(),
+      dueDate: () => dueDate,
+    );
     _commit();
   }
 

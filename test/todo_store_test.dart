@@ -52,4 +52,21 @@ void main() {
     await reloaded.load();
     expect(reloaded.todos.single.title, 'persist me');
   });
+
+  test('due date is saved, updated, cleared and persisted', () async {
+    final store = TodoStore();
+    final due = DateTime(2027, 1, 15);
+    final todo = store.add('Pay rent', dueDate: due);
+    expect(store.byId(todo.id)!.dueDate, due);
+
+    store.update(todo.id, title: 'Pay rent', dueDate: DateTime(2027, 2, 1));
+    expect(store.byId(todo.id)!.dueDate, DateTime(2027, 2, 1));
+    await Future<void>.delayed(Duration.zero);
+    final reloaded = TodoStore();
+    await reloaded.load();
+    expect(reloaded.todos.single.dueDate, DateTime(2027, 2, 1));
+
+    store.update(todo.id, title: 'Pay rent'); // no date → cleared
+    expect(store.byId(todo.id)!.dueDate, isNull);
+  });
 }
