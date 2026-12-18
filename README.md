@@ -58,8 +58,8 @@ flutter doctor
 ### Install
 
 ```bash
-git clone https://github.com/NathenaelTamirat/todo-app.git
-cd todo-app
+git clone https://github.com/NathenaelTamirat/TO-DO-Mobile-App.git
+cd TO-DO-Mobile-App
 flutter pub get
 ```
 
@@ -78,3 +78,21 @@ While it's running, press `r` to hot reload, `R` to hot restart, or `q` to quit.
 ```bash
 flutter test
 ```
+
+## AI usage
+
+**Tool used:** Claude Code (Anthropic's AI coding assistant).
+
+**How it was used:**
+
+- Writing the unit and widget tests, and the first draft of this README.
+- Checking the app against each requirement (title, checkbox, due date, delete icon, empty state, Save disabled with an empty title, "Todo not found") and fixing what was missing.
+
+**What I did myself:**
+- did the Flutter code for both screens, the state managesdment, routing, theming and animations, based on the assignment requirements.
+- Gave it the assignment requirements and decided what to change (for example adding due dates and changing the completed message).
+- Reviewed the code and ran the app to check each feature.
+- Managed the Git history and the GitHub repository, and recorded the demo video.
+
+
+**Why I used it:** The assignment is about practising theme setting, routing, animation, state management and navigation in Flutter. Using an AI assistant gave me a complete, working example of each of these quickly, so I could spend my time reading and understanding how they work (for example how `provider` rebuilds the UI, how named routes like `/todo/:id` are parsed, and how the Undo snackbar restores a deleted todo) instead of writing boilerplate. The tests let me confirm that every requirement works.
