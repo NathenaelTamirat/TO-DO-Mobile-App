@@ -152,7 +152,7 @@ class _ProgressHeader extends StatelessWidget {
     final message = total == 0
         ? 'Nothing planned yet'
         : done == total
-        ? 'All done — nice work!'
+        ? 'All todos completed'
         : '$done of $total done';
 
     return Container(
